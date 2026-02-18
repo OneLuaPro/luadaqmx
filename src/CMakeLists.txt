@@ -1,6 +1,6 @@
 # MIT License
 #
-# Copyright (c) 2024 Kritzel Kratzel.
+# Copyright (c) 2024-2026 The OneLuaPro project authors.
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy of
 # this software and associated documentation files (the "Software"), to deal in 
@@ -28,8 +28,8 @@ target_include_directories(luadaqmx PRIVATE ${LIBLUA_INCLUDEDIR})
 if(WIN32 AND NOT MinGW)
   target_include_directories(luadaqmx PRIVATE ${NIDAQMX_INCDIR})
   target_compile_options(luadaqmx PRIVATE /D_WINDLL /D_WIN32 /D_CRT_SECURE_NO_WARNINGS)
-  target_link_options(luadaqmx PRIVATE /LIBPATH:${LIBLUA_LIBDIR} liblua.lib
-    /LIBPATH:${NIDAQMX_LIBDIR} NIDAQmx.lib)
+  target_link_directories(luadaqmx PRIVATE ${LIBLUA_LIBDIR} ${NIDAQMX_LIBDIR})
+  target_link_libraries(luadaqmx PRIVATE liblua.lib NIDAQmx.lib)
 else()
   message(FATAL_ERROR "Not yet fully implemented.")
 endif()

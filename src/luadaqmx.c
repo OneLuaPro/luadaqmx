@@ -2,7 +2,7 @@
 --------------------------------------------------------------------------------
 MIT License
 
-luadaqmx - Copyright (c) 2024 Kritzel Kratzel.
+luadaqmx - Copyright (c) 2024-2026 The OneLuaPro project authors.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of
 this software and associated documentation files (the "Software"), to deal in 
