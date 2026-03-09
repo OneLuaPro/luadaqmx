@@ -46,7 +46,7 @@ https://www.ni.com/en/about-ni/legal/software-license-agreement.html
 
 #define TRUE 1
 #define FALSE 0
-#define LUADAQMX_VERSION "luadaqmx 0.1"
+#define LUADAQMX_VERSION "luadaqmx 0.1.2"
 
 #ifdef _WINDLL
 static int captureLastError(lua_State *L, TaskHandle taskHandle) {
