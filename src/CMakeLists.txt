@@ -30,6 +30,10 @@ if(WIN32 AND NOT MinGW)
   target_compile_options(luadaqmx PRIVATE /D_WINDLL /D_WIN32 /D_CRT_SECURE_NO_WARNINGS)
   target_link_directories(luadaqmx PRIVATE ${LIBLUA_LIBDIR} ${NIDAQMX_LIBDIR})
   target_link_libraries(luadaqmx PRIVATE liblua.lib NIDAQmx.lib)
+  # The NI-DAQmx driver (nicaiu.dll) is not part of OneLuaPro. Delay-load it, so
+  # that luaopen_luadaqmx() can report a missing driver with a clear message.
+  target_link_libraries(luadaqmx PRIVATE delayimp.lib)
+  target_link_options(luadaqmx PRIVATE "LINKER:/DELAYLOAD:nicaiu.dll")
 else()
   message(FATAL_ERROR "Not yet fully implemented.")
 endif()

@@ -2,6 +2,21 @@
 
 OneLuaPro access to NI's DAQmx driver.
 
+## Requirements
+
+The NI-DAQmx driver from NI must be installed on the computer. It is not part of OneLuaPro and is available at https://www.ni.com/en/support/downloads/drivers/download.ni-daq-mx.html.
+
+`require "luadaqmx"` raises an error if the driver is missing, cannot be loaded or is too old. Use `pcall` in scripts which shall also run without the driver:
+
+```lua
+local ok, daq = pcall(require, "luadaqmx")
+if not ok then
+  print(daq)
+end
+
+luadaqmx: NI-DAQmx driver not found (nicaiu.dll or one of its dependencies is missing). Please install the NI-DAQmx driver from NI.
+```
+
 ## Usage
 
 ### writeDigitalLine(device,port,line,value,timeout)

@@ -49,6 +49,51 @@ https://www.ni.com/en/about-ni/legal/software-license-agreement.html
 #define LUADAQMX_VERSION "luadaqmx 0.1.2"
 
 #ifdef _WINDLL
+// NI-DAQmx driver DLL. It is delay-loaded, see src/CMakeLists.txt.
+#define NIDAQMX_DLL "nicaiu.dll"
+
+// All NI-DAQmx functions called in this file. Keep this list complete: calling
+// a delay-loaded function which the driver does not have ends the process.
+static const char *const nidaqmxFunctions[] = {
+  "DAQmxClearTask",
+  "DAQmxCreateDIChan",
+  "DAQmxCreateDOChan",
+  "DAQmxCreateTask",
+  "DAQmxGetExtendedErrorInfo",
+  "DAQmxGetSysNIDAQMajorVersion",
+  "DAQmxGetSysNIDAQMinorVersion",
+  "DAQmxGetSysNIDAQUpdateVersion",
+  "DAQmxReadDigitalLines",
+  "DAQmxStartTask",
+  "DAQmxStopTask",
+  "DAQmxWriteDigitalLines",
+  NULL
+};
+
+static void checkDriver(lua_State *L) {
+  // Raises a Lua error if the NI-DAQmx driver is missing or too old
+  // The DLL stays loaded, the delay-load helper uses the same instance later
+  HMODULE driver = LoadLibraryA(NIDAQMX_DLL);
+  if (driver == NULL) {
+    DWORD err = GetLastError();
+    if (err == ERROR_MOD_NOT_FOUND) {
+      luaL_error(L,"luadaqmx: NI-DAQmx driver not found (" NIDAQMX_DLL
+                 " or one of its dependencies is missing). "
+                 "Please install the NI-DAQmx driver from NI.");
+    }
+    luaL_error(L,"luadaqmx: NI-DAQmx driver could not be loaded (" NIDAQMX_DLL
+               ", Windows error %d). "
+               "Please repair or reinstall the NI-DAQmx driver.",(int)err);
+  }
+  for (int i = 0; nidaqmxFunctions[i] != NULL; i++) {
+    if (GetProcAddress(driver,nidaqmxFunctions[i]) == NULL) {
+      luaL_error(L,"luadaqmx: NI-DAQmx driver is too old (function %s is "
+                 "missing in " NIDAQMX_DLL "). "
+                 "Please update the NI-DAQmx driver.",nidaqmxFunctions[i]);
+    }
+  }
+}
+
 static int captureLastError(lua_State *L, TaskHandle taskHandle) {
   // Capture and push on stack latest NI-DAQmx error message
   // Call DAQmxGetExtendedErrorInfo twice for dynamic memory alloc
@@ -213,6 +258,9 @@ static const struct luaL_Reg luadaqmx_funcs [] = {
 };
 
 DLL int luaopen_luadaqmx(lua_State *L){
+#ifdef _WINDLL
+  checkDriver(L);
+#endif
   luaL_newlib(L, luadaqmx_funcs);
   luaL_newlib(L, luadaqmx_metamethods);
   lua_setmetatable(L, -2);
