@@ -94,7 +94,7 @@ static void checkDriver(lua_State *L) {
   }
 }
 
-static int captureLastError(lua_State *L, TaskHandle taskHandle) {
+static void captureLastError(lua_State *L, TaskHandle taskHandle) {
   // Capture and push on stack latest NI-DAQmx error message
   // Call DAQmxGetExtendedErrorInfo twice for dynamic memory alloc
   size_t sz = (size_t)DAQmxGetExtendedErrorInfo(NULL, 0);
@@ -103,9 +103,21 @@ static int captureLastError(lua_State *L, TaskHandle taskHandle) {
   // Try clean NI-DAQ exit
   DAQmxStopTask(taskHandle);
   DAQmxClearTask(taskHandle);
-  lua_pushboolean(L,FALSE);	// command failed
   lua_pushstring(L, buf); 	// detailed error message
   free(buf);
+}
+
+static int writeFailed(lua_State *L, TaskHandle taskHandle) {
+  // Return values of a failed write: false + errmsg
+  lua_pushboolean(L,FALSE);	// command failed
+  captureLastError(L, taskHandle);
+  return 2;	// two items pushed on stack, return this from caller
+}
+
+static int readFailed(lua_State *L, TaskHandle taskHandle) {
+  // Return values of a failed read: nil + errmsg
+  lua_pushnil(L);		// no value
+  captureLastError(L, taskHandle);
   return 2;	// two items pushed on stack, return this from caller
 }
 
@@ -150,7 +162,7 @@ static int luadaqmx_writeDigitalLine(lua_State *L) {
   // Create task
   TaskHandle taskHandle = 0;
   int32 status = DAQmxCreateTask("writeDigitalLine",&taskHandle);
-  if (status != 0) return captureLastError(L, taskHandle);
+  if (status != 0) return writeFailed(L, taskHandle);
 
   // Configure digital output channel
   size_t sz = snprintf(NULL,0,"%s/port%d/line%d",device,(int)port,(int)line);
@@ -159,17 +171,17 @@ static int luadaqmx_writeDigitalLine(lua_State *L) {
   // printf("DEBUG:writeDigitalLine(): buf = %s\n",buf);
   status = DAQmxCreateDOChan(taskHandle,buf,"",DAQmx_Val_ChanForAllLines);
   free(buf);
-  if (status != 0) return captureLastError(L, taskHandle);
+  if (status != 0) return writeFailed(L, taskHandle);
   
   // Start code
   status = DAQmxStartTask(taskHandle);
-  if (status != 0) return captureLastError(L, taskHandle);
+  if (status != 0) return writeFailed(L, taskHandle);
 
   // Write digital data to line
   uInt8 data[1]={(uInt8)value};
   status = DAQmxWriteDigitalLines(taskHandle,1,1,(float64)timeout,
 				  DAQmx_Val_GroupByChannel,data,NULL,NULL);
-  if (status != 0) return captureLastError(L, taskHandle);
+  if (status != 0) return writeFailed(L, taskHandle);
 
   // Done here - stop Code
   DAQmxStopTask(taskHandle);
@@ -203,7 +215,7 @@ static int luadaqmx_readDigitalLine(lua_State *L) {
   // Create task
   TaskHandle taskHandle = 0;
   int32 status = DAQmxCreateTask("readDigitalLine",&taskHandle);
-  if (status != 0) return captureLastError(L, taskHandle);
+  if (status != 0) return readFailed(L, taskHandle);
 
   // Configure digital input channel
   size_t sz = snprintf(NULL,0,"%s/port%d/line%d",device,(int)port,(int)line);
@@ -211,11 +223,11 @@ static int luadaqmx_readDigitalLine(lua_State *L) {
   snprintf(buf,sz+1,"%s/port%d/line%d",device,(int)port,(int)line);
   status = DAQmxCreateDIChan(taskHandle,buf,"",DAQmx_Val_ChanForAllLines);
   free(buf);
-  if (status != 0) return captureLastError(L, taskHandle);
+  if (status != 0) return readFailed(L, taskHandle);
   
   // Start code
   status = DAQmxStartTask(taskHandle);
-  if (status != 0) return captureLastError(L, taskHandle);
+  if (status != 0) return readFailed(L, taskHandle);
 
   // Read digital data from line
   uInt8 data[1]={0};
@@ -223,13 +235,13 @@ static int luadaqmx_readDigitalLine(lua_State *L) {
   status = DAQmxReadDigitalLines(taskHandle,1,(float64)timeout,
 				 DAQmx_Val_GroupByChannel,data,1,
 				 &read,&bytesPerSamp,NULL);  
-  if (status != 0) return captureLastError(L, taskHandle);
+  if (status != 0) return readFailed(L, taskHandle);
 
   // Done here - stop Code
   DAQmxStopTask(taskHandle);
   DAQmxClearTask(taskHandle);
   // Finally check if data is either 0 or 1
-  if (data[0] > 2) {
+  if (data[0] > 1) {
     lua_pushnil(L);				// no value
     lua_pushstring(L,"readDigitalLine() did not return 0 or 1."); // errmsg
   }
