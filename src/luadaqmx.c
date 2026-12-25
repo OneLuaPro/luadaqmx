@@ -94,6 +94,10 @@ static void checkDriver(lua_State *L) {
   }
 }
 
+// The status of an NI-DAQmx call is 0 on success, negative for an error and
+// positive for a warning. A warning does not make a call fail, so all calls are
+// checked with DAQmxFailed() from NIDAQmx.h.
+
 static void captureLastError(lua_State *L, TaskHandle taskHandle) {
   // Capture and push on stack latest NI-DAQmx error message
   // Call DAQmxGetExtendedErrorInfo twice for dynamic memory alloc
@@ -159,10 +163,11 @@ static int luadaqmx_writeDigitalLine(lua_State *L) {
     return luaL_error(L,"Invalid line value (0 or 1).");
   }
   
-  // Create task
+  // Create task without a name, NI-DAQmx assigns a unique one. A fixed name
+  // would collide if two lanes call this function at the same time.
   TaskHandle taskHandle = 0;
-  int32 status = DAQmxCreateTask("writeDigitalLine",&taskHandle);
-  if (status != 0) return writeFailed(L, taskHandle);
+  int32 status = DAQmxCreateTask("",&taskHandle);
+  if (DAQmxFailed(status)) return writeFailed(L, taskHandle);
 
   // Configure digital output channel
   size_t sz = snprintf(NULL,0,"%s/port%d/line%d",device,(int)port,(int)line);
@@ -171,17 +176,17 @@ static int luadaqmx_writeDigitalLine(lua_State *L) {
   // printf("DEBUG:writeDigitalLine(): buf = %s\n",buf);
   status = DAQmxCreateDOChan(taskHandle,buf,"",DAQmx_Val_ChanForAllLines);
   free(buf);
-  if (status != 0) return writeFailed(L, taskHandle);
+  if (DAQmxFailed(status)) return writeFailed(L, taskHandle);
   
   // Start code
   status = DAQmxStartTask(taskHandle);
-  if (status != 0) return writeFailed(L, taskHandle);
+  if (DAQmxFailed(status)) return writeFailed(L, taskHandle);
 
   // Write digital data to line
   uInt8 data[1]={(uInt8)value};
   status = DAQmxWriteDigitalLines(taskHandle,1,1,(float64)timeout,
 				  DAQmx_Val_GroupByChannel,data,NULL,NULL);
-  if (status != 0) return writeFailed(L, taskHandle);
+  if (DAQmxFailed(status)) return writeFailed(L, taskHandle);
 
   // Done here - stop Code
   DAQmxStopTask(taskHandle);
@@ -212,10 +217,11 @@ static int luadaqmx_readDigitalLine(lua_State *L) {
     return luaL_error(L,"Invalid line number (0 <= line <= 7).");
   }
   
-  // Create task
+  // Create task without a name, NI-DAQmx assigns a unique one. A fixed name
+  // would collide if two lanes call this function at the same time.
   TaskHandle taskHandle = 0;
-  int32 status = DAQmxCreateTask("readDigitalLine",&taskHandle);
-  if (status != 0) return readFailed(L, taskHandle);
+  int32 status = DAQmxCreateTask("",&taskHandle);
+  if (DAQmxFailed(status)) return readFailed(L, taskHandle);
 
   // Configure digital input channel
   size_t sz = snprintf(NULL,0,"%s/port%d/line%d",device,(int)port,(int)line);
@@ -223,11 +229,11 @@ static int luadaqmx_readDigitalLine(lua_State *L) {
   snprintf(buf,sz+1,"%s/port%d/line%d",device,(int)port,(int)line);
   status = DAQmxCreateDIChan(taskHandle,buf,"",DAQmx_Val_ChanForAllLines);
   free(buf);
-  if (status != 0) return readFailed(L, taskHandle);
+  if (DAQmxFailed(status)) return readFailed(L, taskHandle);
   
   // Start code
   status = DAQmxStartTask(taskHandle);
-  if (status != 0) return readFailed(L, taskHandle);
+  if (DAQmxFailed(status)) return readFailed(L, taskHandle);
 
   // Read digital data from line
   uInt8 data[1]={0};
@@ -235,7 +241,7 @@ static int luadaqmx_readDigitalLine(lua_State *L) {
   status = DAQmxReadDigitalLines(taskHandle,1,(float64)timeout,
 				 DAQmx_Val_GroupByChannel,data,1,
 				 &read,&bytesPerSamp,NULL);  
-  if (status != 0) return readFailed(L, taskHandle);
+  if (DAQmxFailed(status)) return readFailed(L, taskHandle);
 
   // Done here - stop Code
   DAQmxStopTask(taskHandle);

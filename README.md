@@ -19,6 +19,8 @@ luadaqmx: NI-DAQmx driver not found (nicaiu.dll or one of its dependencies is mi
 
 ## Usage
 
+Warnings of the NI-DAQmx driver do not count as errors, the functions then return their normal result.
+
 ### writeDigitalLine(device,port,line,value,timeout)
 
 This function writes either `0` or `1` to a digital line specified by its physical designation `Px.y`, with `x` as the port number and `y` as the line number.

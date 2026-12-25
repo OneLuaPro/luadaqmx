@@ -140,5 +140,22 @@ endif()
 add_subdirectory(src)
 
 # ------------------------------------------------------------------------------
-# Install docs
-install(DIRECTORY doc/ DESTINATION ${INSTALL_DOCDIR})	# "/" omits leading dir
+# Create luadaqmx.html from README.md and install it
+find_program(PANDOC_EXECUTABLE pandoc DOC "Path to pandoc executable")
+if(NOT PANDOC_EXECUTABLE)
+  message(FATAL_ERROR "Pandoc not found, it is needed to create luadaqmx.html.")
+endif()
+set(LUADAQMX_HTML "${CMAKE_CURRENT_BINARY_DIR}/luadaqmx.html")
+add_custom_command(
+  OUTPUT "${LUADAQMX_HTML}"
+  COMMAND ${PANDOC_EXECUTABLE} README.md -f gfm -t html5 -s
+  --shift-heading-level-by=-1 --toc --toc-depth=2
+  --embed-resources --css doc/luadaqmx.css -o "${LUADAQMX_HTML}"
+  DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/README.md"
+  "${CMAKE_CURRENT_SOURCE_DIR}/doc/luadaqmx.css"
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+  COMMENT "Converting README.md to luadaqmx.html"
+  VERBATIM
+)
+add_custom_target(luadaqmx_doc ALL DEPENDS "${LUADAQMX_HTML}")
+install(FILES "${LUADAQMX_HTML}" DESTINATION ${INSTALL_DOCDIR} COMPONENT doc)
