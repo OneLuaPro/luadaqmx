@@ -46,7 +46,7 @@ https://www.ni.com/en/about-ni/legal/software-license-agreement.html
 
 #define TRUE 1
 #define FALSE 0
-#define LUADAQMX_VERSION "luadaqmx 0.1.3"
+#define LUADAQMX_VERSION "luadaqmx 0.1.4"
 
 #ifdef _WINDLL
 // NI-DAQmx driver DLL. It is delay-loaded, see src/CMakeLists.txt.
